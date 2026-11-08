@@ -1,0 +1,44 @@
+name: devsecops-lab
+
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:${GITLAB_VERSION}
+    hostname: gitlab.lab.local
+    restart: unless-stopped
+    shm_size: 256m
+    ports:
+      - "8929:8929"
+      - "2224:22"
+      - "5050:5050"
+    networks:
+      default:
+        aliases: [gitlab.lab.local]   # lets job containers resolve it
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab.lab.local:8929'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2224
+        registry_external_url 'http://gitlab.lab.local:5050'
+        registry['enable'] = true
+        # RAM reduction for a laptop lab
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_data:/var/opt/gitlab
+      - gitlab_logs:/var/log/gitlab
+
+  runner:
+    image: gitlab/gitlab-runner:${RUNNER_VERSION}
+    restart: unless-stopped
+    depends_on: [gitlab]
+    security_opt:
+      - label=disable            # SELinux: otherwise the socket mount is denied
+    volumes:
+      - ./runner-config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock   # intentionally weak (scenario 2)
+
+volumes:
+  gitlab_config:
+  gitlab_data:
+  gitlab_logs:
