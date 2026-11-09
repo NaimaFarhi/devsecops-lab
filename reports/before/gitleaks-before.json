@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 2,
+  "EndLine": 2,
+  "StartColumn": 2,
+  "EndColumn": 67,
+  "Match": "AWS_SECRET_ACCESS_KEY = \"k7Jd93mXpQ2LzVb8Nw4TfRyU1cGhA5sEoIe6DqPz\"",
+  "Secret": "k7Jd93mXpQ2LzVb8Nw4TfRyU1cGhA5sEoIe6DqPz",
+  "File": "config.py",
+  "SymlinkFile": "",
+  "Commit": "b0de6fee9f88b83be4c9a76d2fdf597fae569f07",
+  "Entropy": 5.2719283,
+  "Author": "root",
+  "Email": "root@lab.local",
+  "Date": "2026-11-08T12:19:03Z",
+  "Message": "v1: vulnerable app and weak pipeline",
+  "Tags": [],
+  "Fingerprint": "b0de6fee9f88b83be4c9a76d2fdf597fae569f07:config.py:generic-api-key:2"
+ }
+]
