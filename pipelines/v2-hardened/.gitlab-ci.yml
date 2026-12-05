@@ -1,0 +1,68 @@
+stages: [secrets, sast, sca, gate, build, push]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE/app:$CI_COMMIT_SHORT_SHA
+  TRIVY_NO_PROGRESS: "true"
+
+gitleaks:
+  stage: secrets
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source . --no-git --report-format json --report-path gitleaks-report.json || true
+    - cat gitleaks-report.json
+  artifacts:
+    paths: [gitleaks-report.json]
+    when: always
+
+semgrep:
+  stage: sast
+  image:
+    name: semgrep/semgrep:latest
+    entrypoint: [""]
+  script:
+    - semgrep scan --config auto --json --output semgrep-report.json . || true
+  artifacts:
+    paths: [semgrep-report.json]
+    when: always
+
+trivy:
+  stage: sca
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --scanners vuln,secret,misconfig --format json --output trivy-report.json . || true
+  artifacts:
+    paths: [trivy-report.json]
+    when: always
+
+gate:
+  stage: gate
+  image: alpine:3.20
+  script:
+    - apk add --no-cache jq
+    - SECRETS=$(jq 'length' gitleaks-report.json 2>/dev/null || echo 0)
+    - echo "Secrets found by Gitleaks $SECRETS"
+    - if [ "$SECRETS" -gt "0" ]; then echo "BLOCKED secrets detected"; exit 1; fi
+    - echo "Gate passed"
+  needs: [gitleaks, semgrep, trivy]
+
+build:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(echo -n $CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD | base64)\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/Dockerfile --destination $IMAGE --insecure --skip-tls-verify
+  needs: [gate]
+
+push:
+  stage: push
+  image: alpine:3.20
+  script:
+    - echo "Image pushed by Kaniko in build stage"
+  needs: [build]

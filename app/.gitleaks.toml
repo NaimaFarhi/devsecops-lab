@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "custom-db-password"
+description = "DB_PASSWORD hardcoded in source"
+regex = '''(?i)DB_PASSWORD\s*=\s*["']?[^\s"']{4,}'''
+severity = "HIGH"
+tags = ["custom", "secret"]
