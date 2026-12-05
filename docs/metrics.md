@@ -53,3 +53,56 @@
 - image scan (vuln,secret only): 526 vulns = 483 OS packages (Debian 13.1) + 43 Python packages; misconfig scanner not run
 - Reporting rule: app dependency CVEs and OS-package CVEs counted separately
 - Combined secret detection (Gitleaks + Semgrep + Trivy): 4/6; missed by all: DB_PASSWORD, old.env token
+
+## Before/After Comparison (Phase 6)
+
+### Gitleaks
+| Metric | Before (v1) | After (v2) |
+|---|---|---|
+| Secrets in current code | 1 | 0 |
+| Git history secrets | 6 planted | unchanged (history is permanent) |
+| Detection rate | 1/6 | 0/0 (nothing to find) |
+
+### Semgrep
+| Metric | Before (v1) | After (v2) |
+|---|---|---|
+| Raw findings | 15 | 1 |
+| Planted flaws detected | 7 | 0 |
+| Remaining finding | n/a | avoid_app_run_with_bad_host (unplanted, not fixed) |
+
+### Trivy fs (app dependencies)
+| Metric | Before (v1) | After (v2) |
+|---|---|---|
+| Total CVEs | 22 | 7 |
+| CRITICAL | 1 (PyYAML CVE-2020-14343) | 0 |
+| HIGH | 3 | 0 |
+| MEDIUM | 16 | 5 |
+| LOW | 2 | 2 |
+| Secrets found | 2 (AWS keys) | 0 |
+| Misconfigs | 3 (DS-0002, DS-0026, DS-0031) | 0 |
+
+### Trivy image
+| Metric | Before (v1) | After (v2) | Note |
+|---|---|---|---|
+| OS package CVEs | 483 | 559 | DB updated 2026-11-09 → 2026-12-05 |
+| Python package CVEs | 43 | 24 | 44% reduction from dep updates |
+| Total | 526 | 583 | OS drift masks Python improvement |
+
+### Attack scenarios (re-test after hardening)
+| Scenario | Before | After |
+|---|---|---|
+| 1: DEPLOY_KEY theft | Succeeded (job #14) | Blocked (Protected + Masked) |
+| 2: Docker socket escape | Succeeded (job #17) | Blocked (socket removed from runner) |
+| 3: CI_JOB_TOKEN repo clone | Succeeded (job #41) | Mitigated (secrets removed from code) |
+| 4: PyYAML RCE | Succeeded (uid=0) | Fixed (yaml.safe_load + PyYAML 6.0.2) |
+
+### Pipeline security controls added
+| Control | Before | After |
+|---|---|---|
+| Secret scanning in pipeline | No | Yes (Gitleaks) |
+| SAST in pipeline | No | Yes (Semgrep) |
+| Dependency scanning | No | Yes (Trivy) |
+| Deployment gate | No | Yes (blocks on secrets) |
+| Docker socket in runner | Yes (attack surface) | No (Kaniko) |
+| env dump in pipeline | Yes (secrets leaked) | No (removed) |
+| Attack jobs in pipeline | Yes | No |
