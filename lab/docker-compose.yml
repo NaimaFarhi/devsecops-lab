@@ -38,7 +38,38 @@ services:
       - ./runner-config:/etc/gitlab-runner
       - /var/run/docker.sock:/var/run/docker.sock   # intentionally weak (scenario 2)
 
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=n8n.lab.local
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://n8n.lab.local:5678
+      - GENERIC_TIMEZONE=Africa/Casablanca
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=devsecops2026
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      default:
+        aliases: [n8n.lab.local]
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      default:
+        aliases: [mailhog.lab.local]
+
 volumes:
   gitlab_config:
   gitlab_data:
   gitlab_logs:
+  n8n_data:
