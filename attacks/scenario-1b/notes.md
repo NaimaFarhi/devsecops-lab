@@ -28,3 +28,10 @@ CICD-SEC-4: Poisoned Pipeline Execution (direct variant)
 - Settings > Merge requests > Merge checks: enable "All threads must be resolved"
 - Document as known limitation: GitLab CE has no mandatory-approval feature;
   Premium/Ultimate required for Code Owner approval enforcement
+
+## Fix verified (after)
+- Enabled Settings > Merge requests > Merge checks > "Pipelines must succeed"
+- Retested: MR !2, pipeline #60 running -> "Merge blocked: Pipeline must succeed"
+- Retested again: pipeline #60 failed -> merge still blocked, same reason
+- "Merge immediately" option no longer offered in either state
+- Before/after confirmed for this specific gap

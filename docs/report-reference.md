@@ -275,3 +275,24 @@ Script suggestion:
 8. phase5-pipeline-green.png — Pipeline #53 all 6 green
 9. phase5-gate-passed.png — Job #58 gate passed log
 10. phase5-deploy-key-fixed.png — DEPLOY_KEY Protected+Masked
+
+---
+
+## OWASP Top 10 CI/CD Security Risks — Mapping
+
+Reference: OWASP CI/CD Security Top 10 (Cider Security)
+
+| ID | Risk | Covered by | Evidence |
+|---|---|---|---|
+| CICD-SEC-1 | Insufficient Flow Control Mechanisms | Scenario 1 + 1b | Unprotected branch pushes, MR approval bypass |
+| CICD-SEC-2 | Inadequate Identity and Access Management | Scenario 3 | CI_JOB_TOKEN with no scope restriction |
+| CICD-SEC-3 | Dependency Chain Abuse | Scenario 4 + Trivy scans | PyYAML CVE-2020-14343, 22 vulnerable deps |
+| CICD-SEC-4 | Poisoned Pipeline Execution (PPE) | Scenario 1 | dev-lowpriv modifies .gitlab-ci.yml on unprotected branch |
+| CICD-SEC-5 | Insufficient Pipeline-Based Access Controls (PBAC) | Scenario 2 | Docker socket mounted, job has host-level Docker control |
+| CICD-SEC-6 | Insufficient Credential Hygiene | Scenario 1 | DEPLOY_KEY unprotected/unmasked, secrets in config.py |
+| CICD-SEC-7 | Insecure System Configuration | Scenario 2 | Docker socket mount, runner misconfiguration |
+| CICD-SEC-8 | Ungoverned Usage of 3rd Party Services | Not directly tested | Scanner images (Gitleaks/Semgrep/Trivy) pulled unpinned by digest |
+| CICD-SEC-9 | Improper Artifact Integrity Validation | Partially — no image signing implemented | Gap noted for future work |
+| CICD-SEC-10 | Insufficient Logging and Visibility | Partially — GitLab job logs only | No centralized SIEM; n8n (Module 2) addresses this gap |
+
+**Key finding:** 7 of 10 OWASP CI/CD risk categories are directly demonstrated by the lab's 4 attack scenarios plus the scan results. CICD-SEC-8, 9 and 10 are identified as gaps, with CICD-SEC-10 explicitly addressed by Module 2's n8n automation (centralized alerting and incident tracking).
